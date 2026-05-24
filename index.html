@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spotify Local API</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0a0a0a;
+      --bg1: #111111;
+      --bg2: #171717;
+      --bg3: #1e1e1e;
+      --bg4: #252525;
+      --border: rgba(255, 255, 255, 0.06);
+      --border2: rgba(255, 255, 255, 0.1);
+      --green: #1ed760;
+      --green-glow: rgba(30, 215, 96, 0.15);
+      --green-dim: rgba(30, 215, 96, 0.08);
+      --text: #f0f0f0;
+      --text-2: rgba(255, 255, 255, 0.55);
+      --text-3: rgba(255, 255, 255, 0.25);
+      --text-4: rgba(255, 255, 255, 0.12);
+      --red: #ff4d4f;
+      --mono: 'DM Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+      --r: 8px;
+      --r2: 12px;
+    }
+
+    html,
+    body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.5;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar {
+      width: 3px;
+      height: 3px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--bg4);
+      border-radius: 2px;
+    }
+
+    /* ── Layout ── */
+    .app {
+      display: grid;
+      grid-template-rows: 48px 1fr;
+      height: 100vh;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      position: relative;
+      z-index: 10;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-3);
+      transition: background 400ms, box-shadow 400ms;
+    }
+
+    .brand-dot.live {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green-glow);
+    }
+
+    .conn-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--text-3);
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      transition: all 300ms;
+    }
+
+    .conn-badge.live {
+      color: var(--green);
+      border-color: rgba(30, 215, 96, 0.2);
+      background: var(--green-dim);
+    }
+
+    .conn-badge-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .port-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-3);
+      padding: 2px 7px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    /* ── Main grid ── */
+    .body {
+      display: grid;
+      grid-template-columns: 280px 1fr 280px 240px;
+      overflow: hidden;
+    }
+
+    /* ── Panel ── */
+    .panel {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .panel:last-child {
+      border-right: none;
+    }
+
+    .ph {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 40px;
+      padding: 0 16px;
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ph-title {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-3);
+    }
+
+    .ph-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pb {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    /* ── Buttons ── */
+    button {
+      font-family: var(--sans);
+      cursor: pointer;
+      transition: all 150ms;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: none;
+      border-radius: var(--r);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      height: 28px;
+      transition: all 150ms;
+    }
+
+    .btn-sm {
+      height: 24px;
+      padding: 3px 9px;
+      font-size: 11px;
+      border-radius: 6px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-2);
+      border: 1px solid var(--border2);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg3);
+      color: var(--text);
+      border-color: var(--border2);
+    }
+
+    .btn-primary {
+      background: var(--green);
+      color: #000;
+      border: none;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: #22e865;
+    }
+
+    .btn-primary:disabled {
+      background: rgba(30, 215, 96, 0.3);
+      color: rgba(0, 0, 0, 0.5);
+      cursor: not-allowed;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--red);
+      border: 1px solid rgba(255, 77, 79, 0.2);
+    }
+
+    .btn-danger:hover {
+      background: rgba(255, 77, 79, 0.08);
+    }
+
+    /* ── Now Playing ── */
+    .np-art {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: var(--r2);
+      background: var(--bg3);
+      margin-bottom: 14px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .np-art-placeholder {
+      font-size: 40px;
+      opacity: 0.08;
+    }
+
+    .np-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .np-track {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 3px;
+      line-height: 1.3;
+    }
+
+    .np-artist {
+      font-size: 12px;
+      color: var(--text-2);
+      margin-bottom: 16px;
+    }
+
+    /* Progress */
+    .prog-wrap {
+      margin-bottom: 12px;
+    }
+
+    .prog-track {
+      width: 100%;
+      height: 2px;
+      background: var(--bg4);
+      border-radius: 1px;
+      position: relative;
+      cursor: pointer;
+      margin-bottom: 7px;
+    }
+
+    .prog-fill {
+      height: 100%;
+      background: var(--green);
+      border-radius: 1px;
+      transition: width 500ms linear;
+      width: 0%;
+    }
+
+    .prog-times {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-3);
+    }
+
+    /* Playing indicator */
+    .playing-state {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+
+    .playing-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 10px;
+    }
+
+    .bar {
+      width: 2px;
+      border-radius: 1px;
+      background: var(--green);
+    }
+
+    .bar-1 {
+      animation: b1 0.7s ease-in-out infinite alternate;
+    }
+
+    .bar-2 {
+      animation: b1 0.7s 0.15s ease-in-out infinite alternate;
+    }
+
+    .bar-3 {
+      animation: b1 0.7s 0.3s ease-in-out infinite alternate;
+    }
+
+    @keyframes b1 {
+      from {
+        height: 2px;
+      }
+
+      to {
+        height: 10px;
+      }
+    }
+
+    .paused .bar {
+      animation: none;
+      height: 4px;
+      opacity: 0.35;
+    }
+
+    .playing-label {
+      color: var(--green);
+    }
+
+    .paused .playing-label {
+      color: var(--text-3);
+    }
+
+    /* Current line */
+    .cur-line {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r2);
+      padding: 11px 13px;
+      margin-top: 12px;
+    }
+
+    .cur-line-label {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 6px;
+    }
+
+    .cur-line-text {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 20px;
+      font-weight: 500;
+    }
+
+    .cur-line.has-text {
+      border-color: rgba(30, 215, 96, 0.15);
+      background: var(--green-dim);
+    }
+
+    .cur-line.has-text .cur-line-label {
+      color: rgba(30, 215, 96, 0.6);
+    }
+
+    /* ── Lyrics ── */
+    .lyrics-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      text-align: center;
+      color: var(--text-3);
+      gap: 8px;
+      font-size: 12px;
+      padding: 40px 20px;
+    }
+
+    .lyrics-empty-icon {
+      font-size: 32px;
+      opacity: 0.3;
+      margin-bottom: 4px;
+    }
+
+    .lyric-line {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text-3);
+      cursor: default;
+      transition: color 200ms, background 200ms;
+      line-height: 1.6;
+    }
+
+    .lyric-line:hover {
+      color: var(--text-2);
+      background: var(--bg2);
+    }
+
+    .lyric-ts {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--text-4);
+      flex-shrink: 0;
+      min-width: 30px;
+      transition: color 200ms;
+    }
+
+    .lyric-line.passed {
+      color: var(--text-4);
+    }
+
+    .lyric-line.active {
+      color: var(--text);
+      font-weight: 500;
+      background: var(--green-dim);
+    }
+
+    .lyric-line.active .lyric-ts {
+      color: rgba(30, 215, 96, 0.5);
+    }
+
+    /* ── Song Request ── */
+    .search-wrap {
+      margin-bottom: 12px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .input {
+      flex: 1;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-family: var(--sans);
+      color: var(--text);
+      outline: none;
+      transition: border-color 150ms;
+    }
+
+    .input::placeholder {
+      color: var(--text-3);
+    }
+
+    .input:focus {
+      border-color: var(--border2);
+    }
+
+    .hint-text {
+      font-size: 10px;
+      color: var(--text-3);
+      line-height: 1.5;
+    }
+
+    .hint-text code {
+      font-family: var(--mono);
+      font-size: 10px;
+      background: var(--bg3);
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: var(--text-2);
+    }
+
+    /* Result */
+    .result-wrap {
+      margin-top: 2px;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r2);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .result-icon {
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .result-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .result-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-meta {
+      font-size: 10px;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+
+    .result-count {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--green);
+      background: var(--green-dim);
+      padding: 3px 8px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .result-lyrics-wrap {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r2);
+      overflow: hidden;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .result-lyric-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 5px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-2);
+    }
+
+    .result-lyric-row:last-child {
+      border-bottom: none;
+    }
+
+    .result-lyric-ts {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--text-3);
+      flex-shrink: 0;
+      min-width: 28px;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    /* Source badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .badge-cache {
+      color: #7dd3fc;
+      background: rgba(125, 211, 252, 0.08);
+    }
+
+    .badge-spclient {
+      color: #fdba74;
+      background: rgba(253, 186, 116, 0.08);
+    }
+
+    .badge-refresh {
+      color: #fde047;
+      background: rgba(253, 224, 71, 0.08);
+    }
+
+    .badge-live {
+      color: var(--green);
+      background: var(--green-dim);
+    }
+
+    /* Error / Loading */
+    .error-box {
+      background: rgba(255, 77, 79, 0.06);
+      border: 1px solid rgba(255, 77, 79, 0.15);
+      border-radius: var(--r);
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #ff7875;
+    }
+
+    .loading-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-3);
+      font-size: 12px;
+      padding: 4px 0;
+    }
+
+    .spin {
+      width: 13px;
+      height: 13px;
+      border: 1.5px solid var(--bg4);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin 0.55s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ── JSON Inspector ── */
+    .json-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-top: 1px solid var(--border);
+    }
+
+    .json-ph {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 38px;
+      padding: 0 16px;
+      flex-shrink: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .json-ph:hover {
+      background: var(--bg2);
+    }
+
+    .json-title {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-3);
+    }
+
+    .json-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .json-ep {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--text-3);
+    }
+
+    .json-toggle {
+      all: unset;
+      cursor: pointer;
+      font-size: 10px;
+      color: var(--text-3);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 7px;
+      transition: all 100ms;
+    }
+
+    .json-toggle:hover {
+      color: var(--text-2);
+      border-color: var(--border2);
+    }
+
+    .json-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: none;
+    }
+
+    .json-body.open {
+      display: block;
+    }
+
+    .json-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .json-ep-label {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--text-3);
+      letter-spacing: 0.06em;
+    }
+
+    .copy-btn {
+      all: unset;
+      cursor: pointer;
+      font-size: 10px;
+      color: var(--text-3);
+      padding: 2px 7px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      transition: all 100ms;
+    }
+
+    .copy-btn:hover {
+      color: var(--text-2);
+      border-color: var(--border2);
+    }
+
+    pre.json-pre {
+      font-family: var(--mono);
+      font-size: 10px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .j-k {
+      color: #7dd3fc;
+    }
+
+    .j-s {
+      color: #86efac;
+    }
+
+    .j-n {
+      color: #fda4af;
+    }
+
+    .j-b {
+      color: #c4b5fd;
+    }
+
+    .j-null {
+      color: #94a3b8;
+    }
+
+    .json-empty {
+      text-align: center;
+      color: var(--text-3);
+      font-size: 11px;
+      font-family: var(--sans);
+      padding: 20px;
+      line-height: 1.7;
+    }
+
+    /* ── Request panel layout ── */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-right: none;
+    }
+
+    .req-panel {
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .req-pb {
+      padding: 12px 14px;
+    }
+
+    /* ── Cache ── */
+    .cache-track {
+      padding: 8px;
+      border-radius: var(--r);
+      cursor: pointer;
+      transition: background 100ms;
+      margin-bottom: 1px;
+    }
+
+    .cache-track:hover {
+      background: var(--bg2);
+    }
+
+    .cache-track-name {
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cache-track-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+
+    .cache-track-artist {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 140px;
+    }
+
+    .cache-empty {
+      text-align: center;
+      color: var(--text-3);
+      font-size: 11px;
+      padding: 24px 16px;
+      line-height: 1.7;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 10px 0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-dot" id="brandDot"></div>
+          Spotify Local API
+        </div>
+        <div class="conn-badge" id="connBadge">
+          <div class="conn-badge-dot"></div>
+          <span id="connText">Connecting</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="port-tag">localhost:6767</span>
+      </div>
+    </header>
+
+    <!-- Body -->
+    <div class="body">
+
+      <!-- Now Playing -->
+      <div class="panel">
+        <div class="ph">
+          <span class="ph-title">Now Playing</span>
+          <div class="playing-state paused" id="playState">
+            <div class="playing-bars">
+              <div class="bar bar-1"></div>
+              <div class="bar bar-2"></div>
+              <div class="bar bar-3"></div>
+            </div>
+            <span class="playing-label" id="playLabel">Paused</span>
+          </div>
+        </div>
+        <div class="pb">
+          <div class="np-art" id="artBox">
+            <div class="np-art-placeholder">♪</div>
+          </div>
+          <div class="np-track" id="npTrack">—</div>
+          <div class="np-artist" id="npArtist">—</div>
+          <div class="prog-wrap">
+            <div class="prog-track">
+              <div class="prog-fill" id="progFill"></div>
+            </div>
+            <div class="prog-times">
+              <span id="posTime">0:00</span>
+              <span id="durTime">0:00</span>
+            </div>
+          </div>
+          <div class="cur-line" id="curLine">
+            <div class="cur-line-label">Current line</div>
+            <div class="cur-line-text" id="curLineText">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lyrics -->
+      <div class="panel">
+        <div class="ph">
+          <span class="ph-title">Lyrics <span id="lyricsTrackName"
+              style="color:var(--text-2);font-weight:500;text-transform:none;letter-spacing:0;font-size:11px;"></span></span>
+          <div class="ph-right">
+            <span id="lyricsInfo" style="font-size:10px;color:var(--text-3);"></span>
+            <button class="btn btn-ghost btn-sm" id="npLyricsBtn" onclick="showNowPlayingLyrics()"
+              title="Show now playing lyrics">Now Playing</button>
+          </div>
+        </div>
+        <div class="pb" id="lyricsPb">
+          <div class="lyrics-empty" id="lyricsEmpty">
+            <div class="lyrics-empty-icon">♪</div>
+            <div>Click <b style="color:var(--text-2)">Now Playing</b> or<br>select a track from cache</div>
+          </div>
+          <div id="lyricsList"></div>
+        </div>
+      </div>
+
+      <!-- Right column -->
+      <div class="right-col panel">
+
+        <!-- Song Request -->
+        <div class="req-panel">
+          <div class="ph">
+            <span class="ph-title">Song Request</span>
+            <span style="font-size:10px;color:var(--text-3);">any track ID</span>
+          </div>
+          <div class="req-pb">
+            <div class="search-row">
+              <input class="input" id="searchInput" placeholder="Spotify Track ID or URL" spellcheck="false" />
+              <button class="btn btn-primary btn-sm" id="searchBtn" onclick="doRequest()">Fetch</button>
+              <button class="btn btn-ghost btn-sm" onclick="clearReq()" title="Clear">✕</button>
+            </div>
+            <div class="hint-text">
+              From <code>open.spotify.com/track/<b style="color:var(--green)">ID</b></code>
+            </div>
+            <div style="height:10px;"></div>
+            <div id="reqResult"></div>
+          </div>
+        </div>
+
+        <!-- JSON Inspector -->
+        <div class="json-section">
+          <div class="json-ph" onclick="toggleJson()">
+            <span class="json-title">JSON Response</span>
+            <div class="json-meta">
+              <span class="json-ep" id="jsonEpBadge"></span>
+              <button class="json-toggle" id="jsonToggle">Show</button>
+            </div>
+          </div>
+          <div class="json-body" id="jsonBody">
+            <div class="json-empty" id="jsonEmpty">Fetch a track to see<br>the raw API response</div>
+            <div id="jsonContent" style="display:none;">
+              <div class="json-toolbar">
+                <span class="json-ep-label" id="jsonEpLabel"></span>
+                <button class="copy-btn" onclick="copyJson()">Copy</button>
+              </div>
+              <pre class="json-pre" id="jsonPre"></pre>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Cache Browser -->
+      <div class="panel" style="border-right:none;">
+        <div class="ph">
+          <span class="ph-title">Cache</span>
+          <div class="ph-right">
+            <span id="cacheStatText" style="font-size:10px;color:var(--text-3);">—</span>
+            <button class="btn btn-ghost btn-sm" onclick="purgeCache()">Purge</button>
+          </div>
+        </div>
+        <div class="pb" id="cachePb">
+          <div class="cache-empty">No cached tracks yet</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:6767';
+    let _jsonOpen = false;
+    let _lastJson = null;
+    let _lastEp = '';
+    let _lyrics = [];
+    let _lyricsUri = null;
+
+    // ── Utils ─────────────────────────────────────────────────────────────────────
+    const $ = id => document.getElementById(id);
+    const esc = s => (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    function fmtMs(ms) {
+      if (ms == null) return '0:00';
+      const s = Math.floor(ms / 1000);
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    // ── JSON Highlight ────────────────────────────────────────────────────────────
+    function highlight(obj) {
+      const s = JSON.stringify(obj, null, 2);
+      return s.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, m => {
+        if (/^"/.test(m)) return /:$/.test(m) ? `<span class="j-k">${m}</span>` : `<span class="j-s">${m}</span>`;
+        if (/true|false/.test(m)) return `<span class="j-b">${m}</span>`;
+        if (/null/.test(m)) return `<span class="j-null">${m}</span>`;
+        return `<span class="j-n">${m}</span>`;
+      });
+    }
+
+    function showJson(ep, data) {
+      _lastJson = data; _lastEp = ep;
+      $('jsonEpLabel').textContent = ep;
+      $('jsonEpBadge').textContent = ep;
+      $('jsonPre').innerHTML = highlight(data);
+      $('jsonEmpty').style.display = 'none';
+      $('jsonContent').style.display = 'block';
+      if (!_jsonOpen) openJson();
+    }
+
+    function openJson() {
+      _jsonOpen = true;
+      $('jsonBody').classList.add('open');
+      $('jsonToggle').textContent = 'Hide';
+    }
+
+    function toggleJson() {
+      _jsonOpen = !_jsonOpen;
+      $('jsonBody').classList.toggle('open', _jsonOpen);
+      $('jsonToggle').textContent = _jsonOpen ? 'Hide' : 'Show';
+    }
+
+    function copyJson() {
+      if (!_lastJson) return;
+      navigator.clipboard.writeText(JSON.stringify(_lastJson, null, 2));
+      $('jsonPre').closest('.json-body').querySelector('.copy-btn').textContent = 'Copied!';
+      setTimeout(() => { const b = document.querySelector('.copy-btn'); if (b) b.textContent = 'Copy'; }, 1500);
+    }
+
+    // ── Connection ────────────────────────────────────────────────────────────────
+    function setConn(ok) {
+      $('brandDot').className = 'brand-dot' + (ok ? ' live' : '');
+      $('connBadge').className = 'conn-badge' + (ok ? ' live' : '');
+      $('connText').textContent = ok ? 'Live' : 'Disconnected';
+    }
+
+    // ── Poll /status ──────────────────────────────────────────────────────────────
+    async function poll() {
+      try {
+        const r = await fetch(API + '/status');
+        const d = await r.json();
+        const ok = d.connected && d.staleMs < 3000;
+        setConn(ok);
+        if (ok) updateNP(d);
+        else {
+          $('npTrack').textContent = 'Spotify not connected';
+          $('npArtist').textContent = 'Launch Spotify to start data feed';
+        }
+      } catch {
+        setConn(false);
+        $('npTrack').textContent = 'Server offline';
+        $('npArtist').textContent = 'Run: node standalone-server.js';
+      }
+    }
+
+    function updateNP(d) {
+      $('npTrack').textContent = d.track || '—';
+      $('npArtist').textContent = d.artist ? d.artist.join(', ') : '—';
+
+      const ps = $('playState');
+      ps.className = 'playing-state' + (d.isPlaying ? '' : ' paused');
+      $('playLabel').textContent = d.isPlaying ? 'Playing' : 'Paused';
+
+      const pos = d.position || 0, dur = d.duration || 1;
+      $('progFill').style.width = Math.min(100, pos / dur * 100) + '%';
+      $('posTime').textContent = fmtMs(pos);
+      $('durTime').textContent = fmtMs(dur);
+
+      const cl = $('curLine');
+      $('curLineText').textContent = d.currentLine || '—';
+      cl.className = 'cur-line' + (d.currentLine ? ' has-text' : '');
+
+      updateLyricsHighlight(pos);
+
+      if (d.uri && d.uri !== _npUri) {
+        _npUri = d.uri;
+        fetchNowPlayingLyrics(d.uri);
+      }
+    }
+
+    // ── Lyrics ────────────────────────────────────────────────────────────────────
+    // _lyrics = current displayed lyrics (can be now playing, cached, or searched)
+    // _lyricsUri = uri of currently displayed track
+    // _npLyrics = latest now playing lyrics (updated in background)
+    // _npUri = uri of now playing track
+    let _npLyrics = [];
+    let _npUri = null;
+    let _isTrackingNP = true; // whether lyrics panel follows now playing
+
+    async function fetchNowPlayingLyrics(uri) {
+      try {
+        const r = await fetch(API + '/lyrics');
+        if (!r.ok) return;
+        const d = await r.json();
+        if (!d.lines || !d.lines.length) return;
+        _npLyrics = d.lines;
+        // If tracking now playing, update display
+        if (_isTrackingNP) {
+          setLyricsDisplay(d.lines, d.track || '', d.lines.length + ' lines · ' + (d.provider || ''));
+          _lyricsUri = uri;
+        }
+      } catch { }
+    }
+
+    function setLyricsDisplay(lines, trackName, info) {
+      _lyrics = lines;
+      const list = $('lyricsList');
+      const empty = $('lyricsEmpty');
+      const nameEl = $('lyricsTrackName');
+      if (nameEl) nameEl.textContent = trackName ? '— ' + trackName : '';
+      $('lyricsInfo').textContent = info || '';
+      if (!lines || !lines.length) {
+        empty.style.display = '';
+        list.innerHTML = '';
+        return;
+      }
+      empty.style.display = 'none';
+      list.innerHTML = lines.map((l, i) =>
+        `<div class="lyric-line" id="ll${i}" data-s="${l.start}">
+      <span class="lyric-ts">${fmtMs(l.start)}</span>${esc(l.text)}
+    </div>`
+      ).join('');
+    }
+
+    async function showNowPlayingLyrics() {
+      _isTrackingNP = true;
+      $('npLyricsBtn').style.color = 'var(--green)';
+      $('npLyricsBtn').style.borderColor = 'rgba(30,215,96,0.3)';
+
+      // Show cached lyrics immediately if available
+      if (_npLyrics.length) {
+        setLyricsDisplay(_npLyrics, '', _npLyrics.length + ' lines');
+        _lyricsUri = _npUri;
+      }
+
+      // Always fetch fresh from server (auto-fetches via spclient if not cached)
+      try {
+        $('lyricsInfo').textContent = 'fetching...';
+        const r = await fetch(API + '/lyrics');
+        if (!r.ok) {
+          const err = await r.json();
+          $('lyricsInfo').textContent = err.error || 'Error fetching lyrics';
+          return;
+        }
+        const d = await r.json();
+        if (d.lines && d.lines.length) {
+          _npLyrics = d.lines;
+          _npUri = d.uri;
+          _lyricsUri = d.uri;
+          setLyricsDisplay(d.lines, d.track || '', d.lines.length + ' lines · ' + (d.source || '') + (d.provider ? ' · ' + d.provider : ''));
+        } else {
+          $('lyricsInfo').textContent = 'No lyrics available for this track';
+        }
+      } catch {
+        $('lyricsInfo').textContent = 'Server not reachable';
+      }
+    }
+
+    function showStaticLyrics(lines, trackName, info) {
+      // Show lyrics for a specific track (not tracking now playing)
+      _isTrackingNP = false;
+      setLyricsDisplay(lines, trackName, info);
+      // Reset NP button style
+      $('npLyricsBtn').style.color = '';
+      $('npLyricsBtn').style.borderColor = '';
+    }
+
+    function updateLyricsHighlight(pos) {
+      if (!_lyrics.length || !_isTrackingNP) return;
+      let active = -1;
+      for (let i = 0; i < _lyrics.length; i++) {
+        if (pos >= _lyrics[i].start) active = i; else break;
+      }
+      _lyrics.forEach((_, i) => {
+        const el = $('ll' + i); if (!el) return;
+        el.className = 'lyric-line' + (i === active ? ' active' : i < active ? ' passed' : '');
+      });
+      if (active >= 0) {
+        const el = $('ll' + active);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    // ── Song Request ──────────────────────────────────────────────────────────────
+    async function doRequest() {
+      let raw = $('searchInput').value.trim();
+      if (!raw) return;
+      const m = raw.match(/track[\/:]([A-Za-z0-9]+)/);
+      const id = m ? m[1] : raw;
+
+      const btn = $('searchBtn');
+      btn.disabled = true; btn.textContent = '...';
+      const ep = `/lyrics/fetch?id=${id}`;
+      $('reqResult').innerHTML = `<div class="loading-row"><div class="spin"></div>Fetching from spclient...</div>`;
+
+      try {
+        const r = await fetch(API + ep);
+        const d = await r.json();
+        showJson(ep, d);
+
+        if (!r.ok) {
+          $('reqResult').innerHTML = `<div class="error-box">${esc(d.error || 'Unknown error')}</div>`;
+          return;
+        }
+
+        const lines = d.data && d.data.lyrics ? d.data.lyrics : [];
+        const src = d.source || 'unknown';
+        const srcMap = { cache: 'badge-cache', spclient: 'badge-spclient', refresh: 'badge-refresh', live: 'badge-live' };
+
+        const trackName = d.data && d.data.name ? d.data.name : id;
+
+        // Show lyrics in the lyrics panel
+        if (lines.length) {
+          showStaticLyrics(lines, trackName, `${lines.length} lines · ${src}`);
+        }
+
+        $('reqResult').innerHTML = `
+      <div class="result-header">
+        <div class="result-icon">♪</div>
+        <div class="result-info">
+          <div class="result-name">${esc(trackName)}</div>
+          <div class="result-meta">
+            <span class="badge ${srcMap[src] || 'badge-cache'}">${src}</span>
+            ${d.cachedAt ? ' · ' + new Date(d.cachedAt).toLocaleDateString() : ''}
+          </div>
+        </div>
+        <div class="result-count">${lines.length} lines</div>
+      </div>
+      ${!lines.length ? `<div class="error-box">No lyrics found</div>` : ''}
+      <div class="result-actions">
+        <button class="btn btn-ghost btn-sm" onclick="doRefresh('${id}')">Force Refresh</button>
+        <button class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText('${id}')">Copy ID</button>
+      </div>`;
+      } catch (e) {
+        $('reqResult').innerHTML = `<div class="error-box">Could not connect — is the server running?</div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = 'Fetch';
+      }
+    }
+
+    async function doRefresh(id) {
+      $('searchInput').value = id;
+      const ep = `/lyrics/fetch?id=${id}&refresh=true`;
+      $('reqResult').innerHTML = `<div class="loading-row"><div class="spin"></div>Force refreshing...</div>`;
+      try {
+        const r = await fetch(API + ep);
+        const d = await r.json();
+        showJson(ep, d);
+        doRequest();
+      } catch { }
+    }
+
+    function clearReq() {
+      $('searchInput').value = '';
+      $('reqResult').innerHTML = '';
+    }
+
+    $('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') doRequest(); });
+
+    // ── Cache ─────────────────────────────────────────────────────────────────────
+    async function loadCache() {
+      try {
+        const r = await fetch(API + '/cache');
+        const d = await r.json();
+        const s = d.stats || {};
+        $('cacheStatText').textContent = `${s.fresh || 0} fresh · ${s.expired || 0} exp`;
+        const pb = $('cachePb');
+        if (!d.tracks || !d.tracks.length) {
+          pb.innerHTML = '<div class="cache-empty">No cached tracks yet.<br>Play tracks with lyrics open.</div>';
+          return;
+        }
+        pb.innerHTML = d.tracks.map(t => `
+      <div class="cache-track" onclick="viewCache('${esc(t.id)}')">
+        <div class="cache-track-name">${esc(t.name || t.id)}</div>
+        <div class="cache-track-meta">
+          <span class="cache-track-artist">${esc((t.artists || []).join(', '))}</span>
+          <span>${t.lines}L · ${Math.round(t.expiresIn / 86400000 * 10) / 10}d</span>
+        </div>
+      </div>`).join('');
+      } catch { }
+    }
+
+    async function viewCache(id) {
+      try {
+        const r = await fetch(API + `/cache/${id}`);
+        const d = await r.json();
+        showJson(`/cache/${id}`, d);
+        // Show lyrics in panel
+        if (d.lyrics && d.lyrics.length) {
+          const name = d.name || id;
+          showStaticLyrics(d.lyrics, name, `${d.lyrics.length} lines · ${d.provider || 'cached'}`);
+        }
+      } catch { }
+    }
+
+    async function purgeCache() {
+      try {
+        await fetch(API + '/cache?purge=true');
+        loadCache();
+      } catch { }
+    }
+
+    // ── Boot ──────────────────────────────────────────────────────────────────────
+    poll();
+    setInterval(poll, 500);
+    setInterval(loadCache, 5000);
+    loadCache();
+  </script>
+</body>
+
+</html>
